@@ -5,6 +5,5 @@ pages_build_output_dir = "dist"
 [[d1_databases]]
 binding = "DB"
 database_name = "show-news-db"
-# Replace with the real database_id from `npx wrangler d1 create show-news-db` before deploying remotely
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "44dc48da-9db6-42a0-b0df-b7c8026b3015"
 migrations_dir = "db/migrations"

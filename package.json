@@ -11,7 +11,7 @@
     "astryx": "node node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs",
     "db:migrate:local": "wrangler d1 migrations apply show-news-db --local",
     "db:seed:local": "wrangler d1 execute show-news-db --local --file=db/seed.sql",
-    "pages:dev": "wrangler pages dev dist --d1 DB=show-news-db --persist"
+    "pages:dev": "wrangler pages dev dist --port 8788"
   },
   "dependencies": {
     "@astryxdesign/cli": "^0.7.23",
