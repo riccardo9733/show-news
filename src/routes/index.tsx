@@ -5,6 +5,7 @@ import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
 import { Divider } from '@astryxdesign/core/Divider'
 import { Heading } from '@astryxdesign/core/Heading'
+import { useMediaQuery } from '@astryxdesign/core/hooks'
 import { HStack } from '@astryxdesign/core/HStack'
 import { Icon } from '@astryxdesign/core/Icon'
 import { IconButton } from '@astryxdesign/core/IconButton'
@@ -106,6 +107,7 @@ function HomePage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [isSearchOpen, setIsSearchOpen] = useState(false)
 
+  const isMobile = useMediaQuery('(max-width: 640px)')
   const currentIsoWeek = getCurrentIsoWeek()
   const activeWeek = search.week ?? currentIsoWeek
   const selectedPlatforms = search.platform ?? []
@@ -241,71 +243,144 @@ function HomePage() {
       <VStack gap={4}>
         <Card padding={3} elevation="low">
           <VStack gap={2}>
-            <HStack gap={2} vAlign="center" hAlign="between" wrap="nowrap">
-              <HStack gap={1.5} vAlign="center">
-                <IconButton
-                  label="Settimana precedente"
-                  icon={<Icon icon="chevronLeft" />}
-                  variant="ghost"
-                  size="sm"
-                  tooltip="Settimana precedente"
-                  onClick={() => handleShiftWeek(-1)}
-                />
-                <Heading level={2}>
-                  {formatWeekRangeLabel(startDate, endDate)}
-                </Heading>
-                <IconButton
-                  label="Settimana successiva"
-                  icon={<Icon icon="chevronRight" />}
-                  variant="ghost"
-                  size="sm"
-                  tooltip="Settimana successiva"
-                  onClick={() => handleShiftWeek(1)}
-                />
-                {!isCurrentWeek && (
-                  <Button
-                    label="Oggi"
-                    variant="secondary"
-                    size="sm"
-                    onClick={handleGoToCurrentWeek}
-                  />
-                )}
-              </HStack>
+            {isMobile ? (
+              <VStack gap={2}>
+                <HStack gap={1.5} vAlign="center" hAlign="between" wrap="nowrap">
+                  <HStack gap={1} vAlign="center" wrap="nowrap">
+                    <IconButton
+                      label="Settimana precedente"
+                      icon={<Icon icon="chevronLeft" />}
+                      variant="ghost"
+                      size="sm"
+                      tooltip="Settimana precedente"
+                      onClick={() => handleShiftWeek(-1)}
+                    />
+                    <Heading level={4}>
+                      {formatWeekRangeLabel(startDate, endDate)}
+                    </Heading>
+                    <IconButton
+                      label="Settimana successiva"
+                      icon={<Icon icon="chevronRight" />}
+                      variant="ghost"
+                      size="sm"
+                      tooltip="Settimana successiva"
+                      onClick={() => handleShiftWeek(1)}
+                    />
+                    {!isCurrentWeek && (
+                      <Button
+                        label="Oggi"
+                        variant="secondary"
+                        size="sm"
+                        onClick={handleGoToCurrentWeek}
+                      />
+                    )}
+                  </HStack>
 
-              <HStack gap={1.5} vAlign="center">
-                <SegmentedControl
-                  label="Modalità di visualizzazione"
-                  value={viewMode}
-                  onChange={(value) => handleViewModeChange(value as HomeViewMode)}
-                  size="sm"
-                >
-                  <SegmentedControlItem value="schedule" label="Per giorno" />
-                  <SegmentedControlItem value="actors" label="Attori famosi" />
-                </SegmentedControl>
-                {releaseCount !== undefined && (
-                  <Text as="span" size="xsm" color="secondary">
-                    {releaseCount} {releaseCount === 1 ? 'uscita' : 'uscite'}
-                  </Text>
-                )}
-                <IconButton
-                  label={isSearchOpen ? 'Chiudi ricerca' : 'Cerca'}
-                  icon={<Icon icon={isSearchOpen ? 'close' : 'search'} />}
-                  variant={isSearchOpen || searchQuery ? 'primary' : 'ghost'}
-                  size="sm"
-                  tooltip="Cerca titolo, regista o cast"
-                  onClick={handleToggleSearch}
-                />
-                <IconButton
-                  label="Aggiorna TMDB (IT)"
-                  icon={<Icon icon={RefreshIcon} />}
-                  variant="ghost"
-                  size="sm"
-                  isLoading={syncTmdbMutation.isPending}
-                  tooltip="Aggiorna catalogo italiano da TMDB"
-                  onClick={() => syncTmdbMutation.mutate(activeWeek)}
-                />
+                  <HStack gap={1} vAlign="center" wrap="nowrap">
+                    <IconButton
+                      label={isSearchOpen ? 'Chiudi ricerca' : 'Cerca'}
+                      icon={<Icon icon={isSearchOpen ? 'close' : 'search'} />}
+                      variant={isSearchOpen || searchQuery ? 'primary' : 'ghost'}
+                      size="sm"
+                      tooltip="Cerca titolo, regista o cast"
+                      onClick={handleToggleSearch}
+                    />
+                    <IconButton
+                      label="Aggiorna TMDB (IT)"
+                      icon={<Icon icon={RefreshIcon} />}
+                      variant="ghost"
+                      size="sm"
+                      isLoading={syncTmdbMutation.isPending}
+                      tooltip="Aggiorna catalogo italiano da TMDB"
+                      onClick={() => syncTmdbMutation.mutate(activeWeek)}
+                    />
+                  </HStack>
+                </HStack>
+
+                <HStack gap={2} vAlign="center" hAlign="between" wrap="wrap">
+                  <SegmentedControl
+                    label="Modalità di visualizzazione"
+                    value={viewMode}
+                    onChange={(value) => handleViewModeChange(value as HomeViewMode)}
+                    size="sm"
+                  >
+                    <SegmentedControlItem value="schedule" label="Per giorno" />
+                    <SegmentedControlItem value="actors" label="Attori famosi" />
+                  </SegmentedControl>
+                  {releaseCount !== undefined && (
+                    <Text as="span" size="xsm" color="secondary">
+                      {releaseCount} {releaseCount === 1 ? 'uscita' : 'uscite'}
+                    </Text>
+                  )}
+                </HStack>
+              </VStack>
+            ) : (
+              <HStack gap={2} vAlign="center" hAlign="between" wrap="wrap">
+                <HStack gap={1.5} vAlign="center">
+                  <IconButton
+                    label="Settimana precedente"
+                    icon={<Icon icon="chevronLeft" />}
+                    variant="ghost"
+                    size="sm"
+                    tooltip="Settimana precedente"
+                    onClick={() => handleShiftWeek(-1)}
+                  />
+                  <Heading level={2}>
+                    {formatWeekRangeLabel(startDate, endDate)}
+                  </Heading>
+                  <IconButton
+                    label="Settimana successiva"
+                    icon={<Icon icon="chevronRight" />}
+                    variant="ghost"
+                    size="sm"
+                    tooltip="Settimana successiva"
+                    onClick={() => handleShiftWeek(1)}
+                  />
+                  {!isCurrentWeek && (
+                    <Button
+                      label="Oggi"
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleGoToCurrentWeek}
+                    />
+                  )}
+                </HStack>
+
+                <HStack gap={1.5} vAlign="center">
+                  <SegmentedControl
+                    label="Modalità di visualizzazione"
+                    value={viewMode}
+                    onChange={(value) => handleViewModeChange(value as HomeViewMode)}
+                    size="sm"
+                  >
+                    <SegmentedControlItem value="schedule" label="Per giorno" />
+                    <SegmentedControlItem value="actors" label="Attori famosi" />
+                  </SegmentedControl>
+                  {releaseCount !== undefined && (
+                    <Text as="span" size="xsm" color="secondary">
+                      {releaseCount} {releaseCount === 1 ? 'uscita' : 'uscite'}
+                    </Text>
+                  )}
+                  <IconButton
+                    label={isSearchOpen ? 'Chiudi ricerca' : 'Cerca'}
+                    icon={<Icon icon={isSearchOpen ? 'close' : 'search'} />}
+                    variant={isSearchOpen || searchQuery ? 'primary' : 'ghost'}
+                    size="sm"
+                    tooltip="Cerca titolo, regista o cast"
+                    onClick={handleToggleSearch}
+                  />
+                  <IconButton
+                    label="Aggiorna TMDB (IT)"
+                    icon={<Icon icon={RefreshIcon} />}
+                    variant="ghost"
+                    size="sm"
+                    isLoading={syncTmdbMutation.isPending}
+                    tooltip="Aggiorna catalogo italiano da TMDB"
+                    onClick={() => syncTmdbMutation.mutate(activeWeek)}
+                  />
+                </HStack>
               </HStack>
-            </HStack>
+            )}
 
             <Divider />
 
