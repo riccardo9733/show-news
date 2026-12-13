@@ -3,6 +3,7 @@ import { createRootRouteWithContext, Outlet } from '@tanstack/react-router'
 import { AppShell } from '@astryxdesign/core/AppShell'
 import { Icon } from '@astryxdesign/core/Icon'
 import { TopNav, TopNavHeading } from '@astryxdesign/core/TopNav'
+import { FilmIcon } from '@/components/MediaIcons'
 
 export interface RouterContext {
   queryClient: QueryClient
@@ -15,15 +16,15 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 function RootLayout() {
   return (
     <AppShell
-      variant="wash"
+      variant="surface"
       height="auto"
       topNav={
         <TopNav
           heading={
             <TopNavHeading
-              logo={<Icon icon="calendar" size="md" color="accent" />}
+              logo={<Icon icon={FilmIcon} size="md" color="accent" />}
               heading="show-news"
-              subheading="Weekly Streaming & Cinema"
+              subheading="Uscite settimanali · Streaming & Cinema"
               headingHref="/"
             />
           }

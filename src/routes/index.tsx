@@ -148,7 +148,7 @@ function HomePage() {
     selectedPlatforms.length > 0 || mediaType !== 'all'
 
   return (
-    <Layout contentWidth={960} padding={6} height="auto">
+    <Layout contentWidth={1120} padding={6} height="auto">
       <VStack gap={6}>
         <Card padding={4} elevation="low">
           <VStack gap={4}>
@@ -162,14 +162,14 @@ function HomePage() {
                 </HStack>
                 <Text as="span" size="sm" color="secondary">
                   {releaseCount !== undefined
-                    ? `${releaseCount} ${releaseCount === 1 ? 'release' : 'releases'} scheduled`
-                    : 'Loading weekly schedule...'}
+                    ? `${releaseCount} ${releaseCount === 1 ? 'uscita in programma' : 'uscite in programma'}`
+                    : 'Caricamento calendario settimanale...'}
                 </Text>
               </VStack>
 
               <HStack gap={2} vAlign="center">
                 <Button
-                  label="Previous"
+                  label="Precedente"
                   icon={<Icon icon="chevronLeft" size="sm" />}
                   variant="secondary"
                   size="sm"
@@ -177,14 +177,14 @@ function HomePage() {
                 />
                 {!isCurrentWeek && (
                   <Button
-                    label="This week"
+                    label="Questa settimana"
                     variant="ghost"
                     size="sm"
                     onClick={handleGoToCurrentWeek}
                   />
                 )}
                 <Button
-                  label="Next"
+                  label="Successiva"
                   endContent={<Icon icon="chevronRight" size="sm" />}
                   variant="secondary"
                   size="sm"

@@ -1,3 +1,4 @@
+import { Card } from '@astryxdesign/core/Card'
 import { Divider } from '@astryxdesign/core/Divider'
 import { Drawer, DrawerHeader } from '@astryxdesign/core/Drawer'
 import { Heading } from '@astryxdesign/core/Heading'
@@ -6,6 +7,7 @@ import { Layout, LayoutContent } from '@astryxdesign/core/Layout'
 import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
 import { VStack } from '@astryxdesign/core/VStack'
+import { PosterArtwork } from '@/components/PosterArtwork'
 import { getPlatformTokenColor } from '@/lib/platformColors'
 import { formatDayHeader } from '@/lib/week'
 import type { ReleaseItem } from '@/types/releases'
@@ -18,7 +20,7 @@ interface ReleaseDetailDrawerProps {
 function formatSeriesMeta(release: ReleaseItem): string | null {
   const parts: string[] = []
   if (release.seasonNumber !== null) {
-    parts.push(`Season ${release.seasonNumber}`)
+    parts.push(`Stagione ${release.seasonNumber}`)
   }
   if (release.episodeInfo) {
     parts.push(release.episodeInfo)
@@ -51,7 +53,7 @@ export function ReleaseDetailDrawer({
             <DrawerHeader
               title={release.title.title}
               subtitle={
-                release.title.mediaType === 'movie' ? 'Movie' : 'TV Series'
+                release.title.mediaType === 'movie' ? 'Film' : 'Serie TV'
               }
               endContent={
                 <Token
@@ -67,10 +69,23 @@ export function ReleaseDetailDrawer({
           content={
             <LayoutContent padding={5}>
               <VStack gap={4}>
+                <HStack hAlign="center">
+                  <Card padding={0} width={200} elevation="med">
+                    <PosterArtwork
+                      title={release.title.title}
+                      posterUrl={release.title.posterUrl}
+                      mediaType={release.title.mediaType}
+                      platformName={release.platform.name}
+                      platformSlug={release.platform.slug}
+                      showOverlay={false}
+                    />
+                  </Card>
+                </HStack>
+
                 <VStack gap={2}>
                   <HStack gap={2} hAlign="between" vAlign="center">
                     <Text as="span" size="sm" color="secondary">
-                      Release date
+                      Data di uscita
                     </Text>
                     <Text as="span" size="sm">
                       {formatDayHeader(release.releaseDate)} ({release.region})
@@ -80,7 +95,7 @@ export function ReleaseDetailDrawer({
                   {seriesMeta && (
                     <HStack gap={2} hAlign="between" vAlign="center">
                       <Text as="span" size="sm" color="secondary">
-                        Season &amp; episodes
+                        Stagione ed episodi
                       </Text>
                       <Text as="span" size="sm">
                         {seriesMeta}
@@ -91,7 +106,7 @@ export function ReleaseDetailDrawer({
                   {release.notes && (
                     <HStack gap={2} hAlign="between" vAlign="center">
                       <Text as="span" size="sm" color="secondary">
-                        Notes
+                        Note
                       </Text>
                       <Text as="span" size="sm">
                         {release.notes}
@@ -103,9 +118,9 @@ export function ReleaseDetailDrawer({
                 <Divider />
 
                 <VStack gap={2}>
-                  <Heading level={3}>Synopsis</Heading>
+                  <Heading level={3}>Sinossi</Heading>
                   <Text as="p" color="secondary">
-                    {release.title.synopsis || 'No synopsis available.'}
+                    {release.title.synopsis || 'Nessuna sinossi disponibile.'}
                   </Text>
                 </VStack>
 
@@ -113,7 +128,7 @@ export function ReleaseDetailDrawer({
                   <>
                     <Divider />
                     <VStack gap={2}>
-                      <Heading level={3}>Genres</Heading>
+                      <Heading level={3}>Generi</Heading>
                       <HStack gap={1.5} wrap="wrap">
                         {release.title.genres.map((genre) => (
                           <Token key={genre} label={genre} size="sm" />

@@ -32,27 +32,27 @@ export function PlatformFilterBar({
     <VStack gap={3}>
       <HStack gap={3} wrap="wrap" vAlign="center" hAlign="between">
         <SegmentedControl
-          label="Filter by media type"
+          label="Filtra per formato"
           value={mediaType}
           onChange={(value) => onMediaTypeChange(value as MediaTypeFilter)}
           size="sm"
         >
-          <SegmentedControlItem value="all" label="All" />
-          <SegmentedControlItem value="movie" label="Movies" />
-          <SegmentedControlItem value="series" label="TV Series" />
+          <SegmentedControlItem value="all" label="Tutti" />
+          <SegmentedControlItem value="movie" label="Film" />
+          <SegmentedControlItem value="series" label="Serie TV" />
         </SegmentedControl>
 
         <Text as="span" size="sm" color="secondary">
           {isAllPlatforms
-            ? 'All platforms'
-            : `${selectedPlatforms.length} selected`}
+            ? 'Tutte le piattaforme'
+            : `${selectedPlatforms.length} ${selectedPlatforms.length === 1 ? 'selezionata' : 'selezionate'}`}
         </Text>
       </HStack>
 
       <HStack gap={1.5} wrap="wrap" vAlign="center">
         <Token
-          label="All Platforms"
-          color={isAllPlatforms ? 'blue' : 'default'}
+          label="Tutte le piattaforme"
+          color={isAllPlatforms ? 'red' : 'default'}
           onClick={onClearPlatforms}
         />
         {platforms.map((platform) => {

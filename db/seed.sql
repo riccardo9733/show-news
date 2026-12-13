@@ -9,16 +9,16 @@ INSERT OR IGNORE INTO platforms (id, slug, name, type, color) VALUES
   (6, 'cinema', 'Cinema', 'cinema', '#D97706');
 
 INSERT OR IGNORE INTO titles (id, title, media_type, synopsis, poster_url, genres) VALUES
-  (1, 'The Midnight Signal', 'series', 'A deep-sea communications officer intercepts an encrypted broadcast that predates modern radio.', NULL, '["Sci-Fi","Thriller"]'),
-  (2, 'Winter in Turin', 'movie', 'Two estranged siblings reunite in Piedmont over a snowed-in December weekend to settle their family bookshop.', NULL, '["Drama"]'),
-  (3, 'Orbital Nine', 'movie', 'An autonomous cargo tug loses contact with Earth orbit and must rely on a rookie flight controller.', NULL, '["Sci-Fi","Adventure"]'),
-  (4, 'The Glass Orchestra', 'series', 'Inside a historic Venetian conservatory, a new conductor uncovers decades of rivalries and missing scores.', NULL, '["Drama","Mystery"]'),
-  (5, 'Starlight Express: Beyond', 'movie', 'Animated family adventure following a young astronomer racing to map a newly discovered comet.', NULL, '["Animation","Family"]'),
-  (6, 'District 14', 'series', 'A seasoned detective and a civic data analyst untangle a city-wide transit blackout.', NULL, '["Crime","Drama"]'),
-  (7, 'Echoes of Pompeii', 'movie', 'Historical drama set in the final days before the eruption, told through the eyes of a muralist.', NULL, '["History","Drama"]'),
-  (8, 'Solaris Harbor', 'series', 'Engineers on a floating North Sea research platform face an unscheduled winter lockdown.', NULL, '["Thriller","Sci-Fi"]'),
-  (9, 'Café Lumière', 'movie', 'A lighthearted romantic comedy about a projectionist and a pastry chef sharing a courtyard.', NULL, '["Comedy","Romance"]'),
-  (10, 'The Cartographer''s Debt', 'series', 'A retired mapmaker is pulled back into an international hunt for a lost maritime chart.', NULL, '["Adventure","Mystery"]');
+  (1, 'The Midnight Signal', 'series', 'A deep-sea communications officer intercepts an encrypted broadcast that predates modern radio.', '/posters/midnight-signal.svg', '["Sci-Fi","Thriller"]'),
+  (2, 'Winter in Turin', 'movie', 'Two estranged siblings reunite in Piedmont over a snowed-in December weekend to settle their family bookshop.', '/posters/winter-in-turin.svg', '["Drama"]'),
+  (3, 'Orbital Nine', 'movie', 'An autonomous cargo tug loses contact with Earth orbit and must rely on a rookie flight controller.', '/posters/orbital-nine.svg', '["Sci-Fi","Adventure"]'),
+  (4, 'The Glass Orchestra', 'series', 'Inside a historic Venetian conservatory, a new conductor uncovers decades of rivalries and missing scores.', '/posters/glass-orchestra.svg', '["Drama","Mystery"]'),
+  (5, 'Starlight Express: Beyond', 'movie', 'Animated family adventure following a young astronomer racing to map a newly discovered comet.', '/posters/starlight-express.svg', '["Animation","Family"]'),
+  (6, 'District 14', 'series', 'A seasoned detective and a civic data analyst untangle a city-wide transit blackout.', '/posters/district-14.svg', '["Crime","Drama"]'),
+  (7, 'Echoes of Pompeii', 'movie', 'Historical drama set in the final days before the eruption, told through the eyes of a muralist.', '/posters/echoes-of-pompeii.svg', '["History","Drama"]'),
+  (8, 'Solaris Harbor', 'series', 'Engineers on a floating North Sea research platform face an unscheduled winter lockdown.', '/posters/solaris-harbor.svg', '["Thriller","Sci-Fi"]'),
+  (9, 'Café Lumière', 'movie', 'A lighthearted romantic comedy about a projectionist and a pastry chef sharing a courtyard.', '/posters/cafe-lumiere.svg', '["Comedy","Romance"]'),
+  (10, 'The Cartographer''s Debt', 'series', 'A retired mapmaker is pulled back into an international hunt for a lost maritime chart.', '/posters/cartographers-debt.svg', '["Adventure","Mystery"]');
 
 -- Releases spanning W49 (2026-11-30..12-06), W50 (2026-12-07..12-13), W51 (2026-12-14..12-20)
 INSERT OR IGNORE INTO releases (id, title_id, platform_id, release_date, season_number, episode_info, region, notes) VALUES

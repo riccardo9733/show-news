@@ -1,18 +1,17 @@
-import { Avatar } from '@astryxdesign/core/Avatar'
 import { Badge } from '@astryxdesign/core/Badge'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
+import { ClickableCard } from '@astryxdesign/core/ClickableCard'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
+import { Grid } from '@astryxdesign/core/Grid'
 import { Heading } from '@astryxdesign/core/Heading'
 import { HStack } from '@astryxdesign/core/HStack'
 import { Icon } from '@astryxdesign/core/Icon'
-import { List, ListItem } from '@astryxdesign/core/List'
 import { Section } from '@astryxdesign/core/Section'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { Text } from '@astryxdesign/core/Text'
-import { Token } from '@astryxdesign/core/Token'
 import { VStack } from '@astryxdesign/core/VStack'
-import { getPlatformTokenColor } from '@/lib/platformColors'
+import { PosterArtwork } from '@/components/PosterArtwork'
 import { formatDayHeader } from '@/lib/week'
 import type { ReleaseItem } from '@/types/releases'
 
@@ -46,25 +45,25 @@ function groupReleasesByDate(releases: ReleaseItem[]): Array<{
   }))
 }
 
-function formatReleaseLabel(release: ReleaseItem): string {
-  const parts: string[] = [release.title.title]
+function formatSeriesSubtitle(release: ReleaseItem): string | null {
+  const parts: string[] = []
   if (release.seasonNumber !== null) {
-    parts.push(`Season ${release.seasonNumber}`)
+    parts.push(`Stagione ${release.seasonNumber}`)
   }
   if (release.episodeInfo) {
     parts.push(release.episodeInfo)
   }
-  return parts.join(' · ')
+  return parts.length > 0 ? parts.join(' · ') : null
 }
 
-function formatReleaseMeta(release: ReleaseItem): string {
-  const mediaLabel =
-    release.title.mediaType === 'movie' ? 'Movie' : 'TV Series'
+function formatCardMeta(release: ReleaseItem): string {
   const genres =
-    release.title.genres.length > 0 ? release.title.genres.join(', ') : null
-  return [mediaLabel, genres, release.notes]
+    release.title.genres.length > 0
+      ? release.title.genres.slice(0, 2).join(' · ')
+      : null
+  return [genres, release.notes]
     .filter((part): part is string => Boolean(part))
-    .join(' · ')
+    .join(' — ')
 }
 
 export function ReleaseSchedule({
@@ -79,11 +78,14 @@ export function ReleaseSchedule({
 }: ReleaseScheduleProps) {
   if (isLoading) {
     return (
-      <VStack gap={3}>
-        <Skeleton height={24} width="35%" index={0} />
-        <Skeleton height={72} index={1} />
-        <Skeleton height={72} index={2} />
-        <Skeleton height={72} index={3} />
+      <VStack gap={4}>
+        <Skeleton height={28} width={220} index={0} />
+        <Grid columns={{ minWidth: 190, max: 250 }} gap={4}>
+          <Skeleton height={340} index={1} />
+          <Skeleton height={340} index={2} />
+          <Skeleton height={340} index={3} />
+          <Skeleton height={340} index={4} />
+        </Grid>
       </VStack>
     )
   }
@@ -92,10 +94,15 @@ export function ReleaseSchedule({
     return (
       <Banner
         status="error"
-        title="Could not load releases"
-        description={errorMessage ?? 'Please try again in a moment.'}
+        title="Impossibile caricare le uscite"
+        description={errorMessage ?? 'Riprova tra qualche istante.'}
         endContent={
-          <Button label="Retry" variant="secondary" size="sm" onClick={onRetry} />
+          <Button
+            label="Riprova"
+            variant="secondary"
+            size="sm"
+            onClick={onRetry}
+          />
         }
       />
     )
@@ -105,16 +112,16 @@ export function ReleaseSchedule({
     return (
       <Section variant="section" padding={6}>
         <EmptyState
-          title="No releases found for this week"
+          title="Nessuna uscita per questa settimana"
           description={
             hasActiveFilters
-              ? 'Try clearing your platform or media type filters, or switch to another week.'
-              : 'There are no scheduled releases for this week yet.'
+              ? 'Prova a rimuovere i filtri di piattaforma o formato, oppure cambia settimana.'
+              : 'Non ci sono ancora uscite programmate per questa settimana.'
           }
           actions={
             hasActiveFilters ? (
               <Button
-                label="Reset filters"
+                label="Azzera filtri"
                 variant="secondary"
                 onClick={onResetFilters}
               />
@@ -128,62 +135,72 @@ export function ReleaseSchedule({
   const dayGroups = groupReleasesByDate(releases)
 
   return (
-    <VStack gap={5}>
+    <VStack gap={8}>
       {dayGroups.map((group) => (
-        <VStack key={group.date} as="section" gap={2}>
+        <VStack key={group.date} as="section" gap={3}>
           <HStack gap={2} vAlign="center">
+            <Icon icon="calendar" size="sm" color="accent" />
             <Heading level={2}>{formatDayHeader(group.date)}</Heading>
             <Badge label={String(group.items.length)} variant="neutral" />
           </HStack>
 
-          <Section variant="section" padding={0}>
-            <List hasDividers edge="padded">
-              {group.items.map((release) => (
-                <ListItem
+          <Grid columns={{ minWidth: 195, max: 255 }} gap={4}>
+            {group.items.map((release) => {
+              const seriesSubtitle = formatSeriesSubtitle(release)
+              const meta = formatCardMeta(release)
+
+              return (
+                <ClickableCard
                   key={release.id}
-                  itemKey={release.id}
-                  align="start"
-                  startContent={
-                    <Avatar
-                      name={release.title.title}
-                      src={release.title.posterUrl ?? undefined}
-                      shape="rounded"
-                      size="md"
-                      tooltip={false}
+                  padding={0}
+                  elevation="low"
+                  label={`${release.title.title} su ${release.platform.name}`}
+                  onClick={() => onSelectRelease?.(release)}
+                >
+                  <VStack gap={0}>
+                    <PosterArtwork
+                      title={release.title.title}
+                      posterUrl={release.title.posterUrl}
+                      mediaType={release.title.mediaType}
+                      platformName={release.platform.name}
+                      platformSlug={release.platform.slug}
                     />
-                  }
-                  label={formatReleaseLabel(release)}
-                  description={
-                    <VStack gap={0.5}>
-                      <Text as="span" size="sm">
-                        {formatReleaseMeta(release)}
-                      </Text>
-                      {release.title.synopsis && (
-                        <Text as="span" size="sm" color="secondary">
-                          {release.title.synopsis}
-                        </Text>
-                      )}
-                    </VStack>
-                  }
-                  endContent={
-                    <HStack gap={2} vAlign="center">
-                      <Token
-                        label={release.platform.name}
-                        size="sm"
-                        color={getPlatformTokenColor(release.platform.slug)}
-                      />
-                      <Icon icon="chevronRight" size="sm" color="tertiary" />
-                    </HStack>
-                  }
-                  onClick={
-                    onSelectRelease
-                      ? () => onSelectRelease(release)
-                      : undefined
-                  }
-                />
-              ))}
-            </List>
-          </Section>
+
+                    <Section variant="transparent" padding={3}>
+                      <VStack gap={1}>
+                        <Heading level={3} maxLines={1}>
+                          {release.title.title}
+                        </Heading>
+
+                        {seriesSubtitle && (
+                          <Text
+                            as="span"
+                            size="xsm"
+                            weight="semibold"
+                            color="accent"
+                            maxLines={1}
+                          >
+                            {seriesSubtitle}
+                          </Text>
+                        )}
+
+                        {meta && (
+                          <Text
+                            as="span"
+                            size="xsm"
+                            color="secondary"
+                            maxLines={2}
+                          >
+                            {meta}
+                          </Text>
+                        )}
+                      </VStack>
+                    </Section>
+                  </VStack>
+                </ClickableCard>
+              )
+            })}
+          </Grid>
         </VStack>
       ))}
     </VStack>
