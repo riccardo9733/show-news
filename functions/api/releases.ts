@@ -190,18 +190,30 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
   try {
     if (region === 'IT' && hasTmdbCredentials(context.env)) {
-      const existingTmdb = await context.env.DB.prepare(
+      const syncCheck = await context.env.DB.prepare(
         `
-        SELECT COUNT(*) AS cnt
+        SELECT
+          COUNT(*) AS cnt,
+          SUM(
+            CASE
+              WHEN t.cast_members != '[]' AND t.cast_members NOT LIKE '%"popularity":%'
+              THEN 1
+              ELSE 0
+            END
+          ) AS missing_popularity
         FROM releases r
         INNER JOIN titles t ON r.title_id = t.id
         WHERE r.release_date >= ? AND r.release_date <= ? AND r.region = 'IT' AND t.tmdb_id IS NOT NULL
         `,
       )
         .bind(weekRange.startDate, weekRange.endDate)
-        .first<{ cnt: number }>();
+        .first<{ cnt: number; missing_popularity: number | null }>();
 
-      if (!existingTmdb || existingTmdb.cnt === 0) {
+      if (
+        !syncCheck ||
+        syncCheck.cnt === 0 ||
+        (syncCheck.missing_popularity ?? 0) > 0
+      ) {
         try {
           await syncTmdbForWeek(context.env, weekRange);
         } catch (syncErr) {
