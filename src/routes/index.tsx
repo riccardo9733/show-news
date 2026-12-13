@@ -9,6 +9,10 @@ import { HStack } from '@astryxdesign/core/HStack'
 import { Icon } from '@astryxdesign/core/Icon'
 import { IconButton } from '@astryxdesign/core/IconButton'
 import { Layout } from '@astryxdesign/core/Layout'
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@astryxdesign/core/SegmentedControl'
 import { Text } from '@astryxdesign/core/Text'
 import { VStack } from '@astryxdesign/core/VStack'
 import {
@@ -20,6 +24,7 @@ import { RefreshIcon } from '@/components/MediaIcons'
 import { PlatformFilterBar } from '@/components/PlatformFilterBar'
 import { ReleaseDetailDrawer } from '@/components/ReleaseDetailDrawer'
 import { ReleaseSchedule } from '@/components/ReleaseSchedule'
+import { WeeklyActorsView } from '@/components/WeeklyActorsView'
 import {
   formatWeekRangeLabel,
   getCurrentIsoWeek,
@@ -29,10 +34,13 @@ import {
 } from '@/lib/week'
 import type { MediaTypeFilter, ReleaseItem } from '@/types/releases'
 
+export type HomeViewMode = 'schedule' | 'actors'
+
 export interface HomeSearchParams {
   week?: string
   platform?: string[]
   type?: MediaTypeFilter
+  view?: HomeViewMode
 }
 
 function normalizePlatformSearch(raw: unknown): string[] | undefined {
@@ -51,6 +59,13 @@ function normalizePlatformSearch(raw: unknown): string[] | undefined {
 function normalizeTypeSearch(raw: unknown): MediaTypeFilter | undefined {
   if (raw === 'movie' || raw === 'series') {
     return raw
+  }
+  return undefined
+}
+
+function normalizeViewSearch(raw: unknown): HomeViewMode | undefined {
+  if (raw === 'actors') {
+    return 'actors'
   }
   return undefined
 }
@@ -76,7 +91,8 @@ export const Route = createFileRoute('/')({
     const week = rawWeek && isValidIsoWeek(rawWeek) ? rawWeek : undefined
     const platform = normalizePlatformSearch(search.platform)
     const type = normalizeTypeSearch(search.type)
-    return { week, platform, type }
+    const view = normalizeViewSearch(search.view)
+    return { week, platform, type, view }
   },
   component: HomePage,
 })
@@ -94,6 +110,7 @@ function HomePage() {
   const activeWeek = search.week ?? currentIsoWeek
   const selectedPlatforms = search.platform ?? []
   const mediaType: MediaTypeFilter = search.type ?? 'all'
+  const viewMode: HomeViewMode = search.view ?? 'schedule'
   const isCurrentWeek = activeWeek === currentIsoWeek
 
   const platformsQuery = usePlatformsQuery()
@@ -184,6 +201,15 @@ function HomePage() {
     })
   }
 
+  const handleViewModeChange = (nextView: HomeViewMode) => {
+    void navigate({
+      search: (prev) => ({
+        ...prev,
+        view: nextView === 'schedule' ? undefined : nextView,
+      }),
+    })
+  }
+
   const handleResetFilters = () => {
     setSearchQuery('')
     setIsSearchOpen(false)
@@ -247,6 +273,15 @@ function HomePage() {
               </HStack>
 
               <HStack gap={1.5} vAlign="center">
+                <SegmentedControl
+                  label="Modalità di visualizzazione"
+                  value={viewMode}
+                  onChange={(value) => handleViewModeChange(value as HomeViewMode)}
+                  size="sm"
+                >
+                  <SegmentedControlItem value="schedule" label="Per giorno" />
+                  <SegmentedControlItem value="actors" label="Attori famosi" />
+                </SegmentedControl>
                 {releaseCount !== undefined && (
                   <Text as="span" size="xsm" color="secondary">
                     {releaseCount} {releaseCount === 1 ? 'uscita' : 'uscite'}
@@ -328,22 +363,41 @@ function HomePage() {
           />
         )}
 
-        <ReleaseSchedule
-          releases={visibleReleases}
-          isLoading={releasesQuery.isLoading}
-          isError={releasesQuery.isError}
-          errorMessage={
-            releasesQuery.error instanceof Error
-              ? releasesQuery.error.message
-              : undefined
-          }
-          onRetry={() => {
-            void releasesQuery.refetch()
-          }}
-          hasActiveFilters={hasActiveFilters}
-          onResetFilters={handleResetFilters}
-          onSelectRelease={setSelectedRelease}
-        />
+        {viewMode === 'actors' ? (
+          <WeeklyActorsView
+            releases={visibleReleases}
+            isLoading={releasesQuery.isLoading}
+            isError={releasesQuery.isError}
+            errorMessage={
+              releasesQuery.error instanceof Error
+                ? releasesQuery.error.message
+                : undefined
+            }
+            onRetry={() => {
+              void releasesQuery.refetch()
+            }}
+            hasActiveFilters={hasActiveFilters}
+            onResetFilters={handleResetFilters}
+            onSelectRelease={setSelectedRelease}
+          />
+        ) : (
+          <ReleaseSchedule
+            releases={visibleReleases}
+            isLoading={releasesQuery.isLoading}
+            isError={releasesQuery.isError}
+            errorMessage={
+              releasesQuery.error instanceof Error
+                ? releasesQuery.error.message
+                : undefined
+            }
+            onRetry={() => {
+              void releasesQuery.refetch()
+            }}
+            hasActiveFilters={hasActiveFilters}
+            onResetFilters={handleResetFilters}
+            onSelectRelease={setSelectedRelease}
+          />
+        )}
       </VStack>
 
       <ReleaseDetailDrawer

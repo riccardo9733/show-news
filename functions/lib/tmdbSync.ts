@@ -21,9 +21,12 @@ interface TmdbGenre {
 }
 
 interface TmdbCastItem {
+  id?: number;
   name: string;
   character?: string;
   profile_path?: string | null;
+  popularity?: number;
+  order?: number;
 }
 
 interface TmdbCrewItem {
@@ -103,8 +106,8 @@ export interface SyncTmdbResult {
 
 const STREAMING_PROVIDERS: ReadonlyArray<{
   slug: string;
-  providerId: number;
-  networkId: number;
+  providerId: number | string;
+  networkId: number | string;
   notes: string;
 }> = [
   {
@@ -136,6 +139,12 @@ const STREAMING_PROVIDERS: ReadonlyArray<{
     providerId: 531,
     networkId: 4330,
     notes: 'Catalogo Paramount+ Italia',
+  },
+  {
+    slug: 'hbomax',
+    providerId: '1899|384',
+    networkId: '49|3186',
+    notes: 'Catalogo HBO Max Italia',
   },
 ];
 
@@ -473,13 +482,19 @@ export async function syncTmdbForWeek(
     );
     const castJson = JSON.stringify(
       (details.credits?.cast ?? [])
-        .slice(0, 8)
+        .slice(0, 10)
         .map((member) => ({
+          tmdbId: typeof member.id === 'number' ? member.id : null,
           name: member.name,
           character: member.character ?? null,
           profileUrl: member.profile_path
             ? `${TMDB_PROFILE_BASE}${member.profile_path}`
             : null,
+          popularity:
+            typeof member.popularity === 'number' && member.popularity > 0
+              ? Math.round(member.popularity * 100) / 100
+              : null,
+          order: typeof member.order === 'number' ? member.order : null,
         })),
     );
     const director = extractDirector(details, candidate.mediaType);

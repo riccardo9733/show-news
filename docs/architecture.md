@@ -1,7 +1,7 @@
 # Architecture — show-news
 
 ## 1. Overview
-**show-news** is a web application displaying weekly movie and TV series releases across major streaming platforms (Netflix, Prime Video, Disney+, Apple TV+, Paramount+) and cinemas.
+**show-news** is a web application displaying weekly movie and TV series releases across major streaming platforms (Netflix, Prime Video, Disney+, Apple TV+, Paramount+, HBO Max) and cinemas.
 
 ## 2. Tech Stack (Mandatory)
 | Layer | Choice | Notes |
@@ -45,7 +45,7 @@ show-news/
 ```
 
 ## 5. Core Domain Model
-- **`platforms`**: `id`, `slug` (`netflix`, `prime`, `disney`, `appletv`, `paramount`, `cinema`), `name`, `type` (`streaming` | `cinema`), `color`
+- **`platforms`**: `id`, `slug` (`netflix`, `prime`, `disney`, `appletv`, `paramount`, `hbomax`, `cinema`), `name`, `type` (`streaming` | `cinema`), `color`
 - **`titles`**: `id`, `tmdb_id`, `title`, `original_title`, `tagline`, `media_type` (`movie` | `series`), `synopsis`, `extended_synopsis`, `poster_url`, `backdrop_url`, `genres` (JSON), `cast_members` (JSON), `director`, `runtime_minutes`, `release_year`, `vote_average`, `trailer_url`, `created_at`
 - **`releases`**: `id`, `title_id`, `platform_id`, `release_date` (`YYYY-MM-DD`), `season_number` (nullable), `episode_info` (nullable), `region` (default `IT`), `notes`
 

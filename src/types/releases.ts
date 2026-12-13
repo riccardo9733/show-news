@@ -13,9 +13,12 @@ export interface Platform {
 }
 
 export interface CastMember {
+  tmdbId?: number | null
   name: string
   character: string | null
   profileUrl: string | null
+  popularity?: number | null
+  order?: number | null
 }
 
 export interface TitleInfo {

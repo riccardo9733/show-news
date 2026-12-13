@@ -17,6 +17,7 @@ const PLATFORM_TOKEN_COLORS: Record<string, TokenColor> = {
   disney: 'blue',
   appletv: 'gray',
   paramount: 'purple',
+  hbomax: 'purple',
   cinema: 'orange',
 }
 

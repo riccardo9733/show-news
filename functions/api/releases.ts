@@ -7,9 +7,12 @@ type MediaType = 'movie' | 'series';
 type MediaTypeFilter = 'all' | MediaType;
 
 interface CastMember {
+  tmdbId?: number | null;
   name: string;
   character: string | null;
   profileUrl: string | null;
+  popularity?: number | null;
+  order?: number | null;
 }
 
 interface ReleaseQueryRow {
@@ -69,10 +72,14 @@ function parseCast(raw: string): CastMember[] {
           typeof (item as Record<string, unknown>).name === 'string',
       )
       .map((item) => ({
+        tmdbId: typeof item.tmdbId === 'number' ? item.tmdbId : null,
         name: item.name as string,
         character: typeof item.character === 'string' ? item.character : null,
         profileUrl:
           typeof item.profileUrl === 'string' ? item.profileUrl : null,
+        popularity:
+          typeof item.popularity === 'number' ? item.popularity : null,
+        order: typeof item.order === 'number' ? item.order : null,
       }));
   } catch {
     return [];
