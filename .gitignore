@@ -1,0 +1,23 @@
+# Dependencies
+node_modules
+
+# Build outputs
+dist
+dist-ssr
+*.local
+
+# Environment & Wrangler
+.env
+.env.*
+!.env.example
+.wrangler
+
+# TanStack Router generated tree
+src/routeTree.gen.ts
+
+# Logs & OS
+logs
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
