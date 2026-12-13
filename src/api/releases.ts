@@ -1,8 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   MediaTypeFilter,
   PlatformsResponse,
   ReleasesResponse,
+  SyncTmdbResponse,
 } from '@/types/releases'
 
 export interface ReleasesQueryParams {
@@ -11,8 +12,8 @@ export interface ReleasesQueryParams {
   type: MediaTypeFilter
 }
 
-async function fetchJson<T>(url: string): Promise<T> {
-  const response = await fetch(url)
+async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, init)
   const contentType = response.headers.get('content-type') ?? ''
 
   if (!response.ok) {
@@ -57,6 +58,13 @@ export function fetchReleases(
   return fetchJson<ReleasesResponse>(`/api/releases?${search.toString()}`)
 }
 
+export function syncTmdbWeek(week: string): Promise<SyncTmdbResponse> {
+  const search = new URLSearchParams({ week })
+  return fetchJson<SyncTmdbResponse>(`/api/sync-tmdb?${search.toString()}`, {
+    method: 'POST',
+  })
+}
+
 export function usePlatformsQuery() {
   return useQuery({
     queryKey: ['platforms'],
@@ -69,5 +77,15 @@ export function useReleasesQuery(params: ReleasesQueryParams) {
   return useQuery({
     queryKey: ['releases', params.week, params.platforms, params.type],
     queryFn: () => fetchReleases(params),
+  })
+}
+
+export function useSyncTmdbMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (week: string) => syncTmdbWeek(week),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['releases'] })
+    },
   })
 }

@@ -1,16 +1,22 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
+import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
 import { Divider } from '@astryxdesign/core/Divider'
 import { Heading } from '@astryxdesign/core/Heading'
 import { HStack } from '@astryxdesign/core/HStack'
 import { Icon } from '@astryxdesign/core/Icon'
+import { IconButton } from '@astryxdesign/core/IconButton'
 import { Layout } from '@astryxdesign/core/Layout'
 import { Text } from '@astryxdesign/core/Text'
-import { Token } from '@astryxdesign/core/Token'
 import { VStack } from '@astryxdesign/core/VStack'
-import { usePlatformsQuery, useReleasesQuery } from '@/api/releases'
+import {
+  usePlatformsQuery,
+  useReleasesQuery,
+  useSyncTmdbMutation,
+} from '@/api/releases'
+import { RefreshIcon } from '@/components/MediaIcons'
 import { PlatformFilterBar } from '@/components/PlatformFilterBar'
 import { ReleaseDetailDrawer } from '@/components/ReleaseDetailDrawer'
 import { ReleaseSchedule } from '@/components/ReleaseSchedule'
@@ -49,6 +55,21 @@ function normalizeTypeSearch(raw: unknown): MediaTypeFilter | undefined {
   return undefined
 }
 
+function matchesSearch(release: ReleaseItem, query: string): boolean {
+  const normalized = query.trim().toLowerCase()
+  if (!normalized) {
+    return true
+  }
+  const fields = [
+    release.title.title,
+    release.title.originalTitle ?? '',
+    release.title.director ?? '',
+    ...release.title.genres,
+    ...release.title.cast.map((member) => member.name),
+  ]
+  return fields.some((field) => field.toLowerCase().includes(normalized))
+}
+
 export const Route = createFileRoute('/')({
   validateSearch: (search: Record<string, unknown>): HomeSearchParams => {
     const rawWeek = typeof search.week === 'string' ? search.week.trim() : ''
@@ -66,6 +87,8 @@ function HomePage() {
   const [selectedRelease, setSelectedRelease] = useState<ReleaseItem | null>(
     null,
   )
+  const [searchQuery, setSearchQuery] = useState('')
+  const [isSearchOpen, setIsSearchOpen] = useState(false)
 
   const currentIsoWeek = getCurrentIsoWeek()
   const activeWeek = search.week ?? currentIsoWeek
@@ -76,14 +99,41 @@ function HomePage() {
   const platformsQuery = usePlatformsQuery()
   const releasesQuery = useReleasesQuery({
     week: activeWeek,
-    platforms: selectedPlatforms,
+    platforms: [],
     type: mediaType,
   })
+  const syncTmdbMutation = useSyncTmdbMutation()
 
   const fallbackDates = getIsoWeekRangeDates(activeWeek)
   const startDate = releasesQuery.data?.startDate ?? fallbackDates.startDate
   const endDate = releasesQuery.data?.endDate ?? fallbackDates.endDate
-  const releaseCount = releasesQuery.data?.releases.length
+
+  const searchFilteredReleases = useMemo(() => {
+    const list = releasesQuery.data?.releases ?? []
+    if (!searchQuery.trim()) {
+      return list
+    }
+    return list.filter((item) => matchesSearch(item, searchQuery))
+  }, [releasesQuery.data?.releases, searchQuery])
+
+  const platformCounts = useMemo(() => {
+    const counts: Record<string, number> = {}
+    for (const item of searchFilteredReleases) {
+      counts[item.platform.slug] = (counts[item.platform.slug] ?? 0) + 1
+    }
+    return counts
+  }, [searchFilteredReleases])
+
+  const visibleReleases = useMemo(() => {
+    if (selectedPlatforms.length === 0) {
+      return searchFilteredReleases
+    }
+    return searchFilteredReleases.filter((item) =>
+      selectedPlatforms.includes(item.platform.slug),
+    )
+  }, [searchFilteredReleases, selectedPlatforms])
+
+  const releaseCount = releasesQuery.data ? visibleReleases.length : undefined
 
   const handleShiftWeek = (delta: number) => {
     const nextWeek = shiftIsoWeek(activeWeek, delta)
@@ -135,6 +185,8 @@ function HomePage() {
   }
 
   const handleResetFilters = () => {
+    setSearchQuery('')
+    setIsSearchOpen(false)
     void navigate({
       search: (prev) => ({
         ...prev,
@@ -144,51 +196,78 @@ function HomePage() {
     })
   }
 
+  const handleToggleSearch = () => {
+    if (isSearchOpen) {
+      setSearchQuery('')
+      setIsSearchOpen(false)
+    } else {
+      setIsSearchOpen(true)
+    }
+  }
+
   const hasActiveFilters =
-    selectedPlatforms.length > 0 || mediaType !== 'all'
+    selectedPlatforms.length > 0 ||
+    mediaType !== 'all' ||
+    searchQuery.trim().length > 0
 
   return (
-    <Layout contentWidth={1120} padding={6} height="auto">
-      <VStack gap={6}>
-        <Card padding={4} elevation="low">
-          <VStack gap={4}>
-            <HStack gap={3} wrap="wrap" vAlign="center" hAlign="between">
-              <VStack gap={1}>
-                <HStack gap={2} vAlign="center" wrap="wrap">
-                  <Heading level={1}>
-                    {formatWeekRangeLabel(startDate, endDate)}
-                  </Heading>
-                  <Token label={activeWeek} size="sm" color="default" />
-                </HStack>
-                <Text as="span" size="sm" color="secondary">
-                  {releaseCount !== undefined
-                    ? `${releaseCount} ${releaseCount === 1 ? 'uscita in programma' : 'uscite in programma'}`
-                    : 'Caricamento calendario settimanale...'}
-                </Text>
-              </VStack>
-
-              <HStack gap={2} vAlign="center">
-                <Button
-                  label="Precedente"
-                  icon={<Icon icon="chevronLeft" size="sm" />}
-                  variant="secondary"
+    <Layout contentWidth={1120} padding={4} height="auto">
+      <VStack gap={4}>
+        <Card padding={3} elevation="low">
+          <VStack gap={2}>
+            <HStack gap={2} vAlign="center" hAlign="between" wrap="nowrap">
+              <HStack gap={1.5} vAlign="center">
+                <IconButton
+                  label="Settimana precedente"
+                  icon={<Icon icon="chevronLeft" />}
+                  variant="ghost"
                   size="sm"
+                  tooltip="Settimana precedente"
                   onClick={() => handleShiftWeek(-1)}
+                />
+                <Heading level={2}>
+                  {formatWeekRangeLabel(startDate, endDate)}
+                </Heading>
+                <IconButton
+                  label="Settimana successiva"
+                  icon={<Icon icon="chevronRight" />}
+                  variant="ghost"
+                  size="sm"
+                  tooltip="Settimana successiva"
+                  onClick={() => handleShiftWeek(1)}
                 />
                 {!isCurrentWeek && (
                   <Button
-                    label="Questa settimana"
-                    variant="ghost"
+                    label="Oggi"
+                    variant="secondary"
                     size="sm"
                     onClick={handleGoToCurrentWeek}
                   />
                 )}
-                <Button
-                  label="Successiva"
-                  endContent={<Icon icon="chevronRight" size="sm" />}
-                  variant="secondary"
+              </HStack>
+
+              <HStack gap={1.5} vAlign="center">
+                {releaseCount !== undefined && (
+                  <Text as="span" size="xsm" color="secondary">
+                    {releaseCount} {releaseCount === 1 ? 'uscita' : 'uscite'}
+                  </Text>
+                )}
+                <IconButton
+                  label={isSearchOpen ? 'Chiudi ricerca' : 'Cerca'}
+                  icon={<Icon icon={isSearchOpen ? 'close' : 'search'} />}
+                  variant={isSearchOpen || searchQuery ? 'primary' : 'ghost'}
                   size="sm"
-                  onClick={() => handleShiftWeek(1)}
+                  tooltip="Cerca titolo, regista o cast"
+                  onClick={handleToggleSearch}
+                />
+                <IconButton
+                  label="Aggiorna TMDB (IT)"
+                  icon={<Icon icon={RefreshIcon} />}
+                  variant="ghost"
+                  size="sm"
+                  isLoading={syncTmdbMutation.isPending}
+                  tooltip="Aggiorna catalogo italiano da TMDB"
+                  onClick={() => syncTmdbMutation.mutate(activeWeek)}
                 />
               </HStack>
             </HStack>
@@ -202,12 +281,55 @@ function HomePage() {
               onClearPlatforms={handleClearPlatforms}
               mediaType={mediaType}
               onMediaTypeChange={handleMediaTypeChange}
+              isSearchOpen={isSearchOpen}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              platformCounts={platformCounts}
+              totalCount={searchFilteredReleases.length}
+              hasActiveFilters={hasActiveFilters}
+              onResetFilters={handleResetFilters}
             />
           </VStack>
         </Card>
 
+        {syncTmdbMutation.isError && (
+          <Banner
+            status="warning"
+            title="Sincronizzazione TMDB non disponibile"
+            description={
+              syncTmdbMutation.error instanceof Error
+                ? syncTmdbMutation.error.message
+                : 'Errore durante la sincronizzazione con TMDB.'
+            }
+            endContent={
+              <Button
+                label="Chiudi"
+                variant="secondary"
+                size="sm"
+                onClick={() => syncTmdbMutation.reset()}
+              />
+            }
+          />
+        )}
+
+        {syncTmdbMutation.isSuccess && (
+          <Banner
+            status="success"
+            title="Catalogo italiano aggiornato da TMDB"
+            description={`Sincronizzati ${syncTmdbMutation.data.syncedTitles} titoli e ${syncTmdbMutation.data.syncedReleases} nuove uscite per la settimana ${syncTmdbMutation.data.week} (${syncTmdbMutation.data.region}).`}
+            endContent={
+              <Button
+                label="Chiudi"
+                variant="secondary"
+                size="sm"
+                onClick={() => syncTmdbMutation.reset()}
+              />
+            }
+          />
+        )}
+
         <ReleaseSchedule
-          releases={releasesQuery.data?.releases ?? []}
+          releases={visibleReleases}
           isLoading={releasesQuery.isLoading}
           isError={releasesQuery.isError}
           errorMessage={

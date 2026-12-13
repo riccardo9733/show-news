@@ -1,9 +1,16 @@
 import type { Env } from '../lib/env.ts';
 import { errorResponse, jsonResponse } from '../lib/http.ts';
+import { hasTmdbCredentials, syncTmdbForWeek } from '../lib/tmdbSync.ts';
 import { getIsoWeekRange } from '../lib/week.ts';
 
 type MediaType = 'movie' | 'series';
 type MediaTypeFilter = 'all' | MediaType;
+
+interface CastMember {
+  name: string;
+  character: string | null;
+  profileUrl: string | null;
+}
 
 interface ReleaseQueryRow {
   release_id: number;
@@ -14,10 +21,21 @@ interface ReleaseQueryRow {
   notes: string | null;
   title_id: number;
   title_name: string;
+  original_title: string | null;
+  tagline: string | null;
   media_type: MediaType;
   synopsis: string;
+  extended_synopsis: string;
   poster_url: string | null;
+  backdrop_url: string | null;
   genres: string;
+  cast_members: string;
+  director: string | null;
+  runtime_minutes: number | null;
+  release_year: number | null;
+  vote_average: number | null;
+  trailer_url: string | null;
+  tmdb_id: number | null;
   platform_id: number;
   platform_slug: string;
   platform_name: string;
@@ -32,6 +50,30 @@ function parseGenres(raw: string): string[] {
       return parsed.filter((item): item is string => typeof item === 'string');
     }
     return [];
+  } catch {
+    return [];
+  }
+}
+
+function parseCast(raw: string): CastMember[] {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    return parsed
+      .filter(
+        (item): item is Record<string, unknown> =>
+          typeof item === 'object' &&
+          item !== null &&
+          typeof (item as Record<string, unknown>).name === 'string',
+      )
+      .map((item) => ({
+        name: item.name as string,
+        character: typeof item.character === 'string' ? item.character : null,
+        profileUrl:
+          typeof item.profileUrl === 'string' ? item.profileUrl : null,
+      }));
   } catch {
     return [];
   }
@@ -77,7 +119,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   }
 
   const platformSlugs = parsePlatformFilter(url);
-  const region = (url.searchParams.get('region') ?? 'IT').trim().toUpperCase() || 'IT';
+  const region =
+    (url.searchParams.get('region') ?? 'IT').trim().toUpperCase() || 'IT';
 
   const conditions: string[] = [
     'r.release_date >= ?',
@@ -111,10 +154,21 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       r.notes,
       t.id AS title_id,
       t.title AS title_name,
+      t.original_title,
+      t.tagline,
       t.media_type,
       t.synopsis,
+      t.extended_synopsis,
       t.poster_url,
+      t.backdrop_url,
       t.genres,
+      t.cast_members,
+      t.director,
+      t.runtime_minutes,
+      t.release_year,
+      t.vote_average,
+      t.trailer_url,
+      t.tmdb_id,
       p.id AS platform_id,
       p.slug AS platform_slug,
       p.name AS platform_name,
@@ -128,6 +182,27 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   `;
 
   try {
+    if (region === 'IT' && hasTmdbCredentials(context.env)) {
+      const existingTmdb = await context.env.DB.prepare(
+        `
+        SELECT COUNT(*) AS cnt
+        FROM releases r
+        INNER JOIN titles t ON r.title_id = t.id
+        WHERE r.release_date >= ? AND r.release_date <= ? AND r.region = 'IT' AND t.tmdb_id IS NOT NULL
+        `,
+      )
+        .bind(weekRange.startDate, weekRange.endDate)
+        .first<{ cnt: number }>();
+
+      if (!existingTmdb || existingTmdb.cnt === 0) {
+        try {
+          await syncTmdbForWeek(context.env, weekRange);
+        } catch (syncErr) {
+          console.error('Auto TMDB sync failed:', syncErr);
+        }
+      }
+    }
+
     const { results } = await context.env.DB.prepare(sql)
       .bind(...bindings)
       .all<ReleaseQueryRow>();
@@ -142,10 +217,21 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       title: {
         id: row.title_id,
         title: row.title_name,
+        originalTitle: row.original_title,
+        tagline: row.tagline,
         mediaType: row.media_type,
         synopsis: row.synopsis,
+        extendedSynopsis: row.extended_synopsis,
         posterUrl: row.poster_url,
+        backdropUrl: row.backdrop_url,
         genres: parseGenres(row.genres),
+        cast: parseCast(row.cast_members),
+        director: row.director,
+        runtimeMinutes: row.runtime_minutes,
+        releaseYear: row.release_year,
+        voteAverage: row.vote_average,
+        trailerUrl: row.trailer_url,
+        tmdbId: row.tmdb_id,
       },
       platform: {
         id: row.platform_id,

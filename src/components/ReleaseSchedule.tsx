@@ -57,13 +57,36 @@ function formatSeriesSubtitle(release: ReleaseItem): string | null {
 }
 
 function formatCardMeta(release: ReleaseItem): string {
-  const genres =
-    release.title.genres.length > 0
-      ? release.title.genres.slice(0, 2).join(' · ')
-      : null
-  return [genres, release.notes]
-    .filter((part): part is string => Boolean(part))
-    .join(' — ')
+  const parts: string[] = []
+  if (release.title.voteAverage !== null) {
+    parts.push(`★ ${release.title.voteAverage.toFixed(1)}`)
+  }
+  if (release.title.releaseYear !== null) {
+    parts.push(String(release.title.releaseYear))
+  }
+  if (release.title.runtimeMinutes !== null) {
+    parts.push(`${release.title.runtimeMinutes} min`)
+  }
+  if (release.title.genres.length > 0) {
+    parts.push(release.title.genres.slice(0, 2).join(' · '))
+  }
+  return parts.join(' · ')
+}
+
+function formatCardCredits(release: ReleaseItem): string | null {
+  const parts: string[] = []
+  if (release.title.director) {
+    parts.push(release.title.director)
+  }
+  if (release.title.cast.length > 0) {
+    parts.push(
+      release.title.cast
+        .slice(0, 2)
+        .map((member) => member.name)
+        .join(', '),
+    )
+  }
+  return parts.length > 0 ? parts.join(' — ') : null
 }
 
 export function ReleaseSchedule({
@@ -148,6 +171,9 @@ export function ReleaseSchedule({
             {group.items.map((release) => {
               const seriesSubtitle = formatSeriesSubtitle(release)
               const meta = formatCardMeta(release)
+              const credits = formatCardCredits(release)
+              const synopsisPreview =
+                release.title.synopsis || release.title.extendedSynopsis
 
               return (
                 <ClickableCard
@@ -167,7 +193,7 @@ export function ReleaseSchedule({
                     />
 
                     <Section variant="transparent" padding={3}>
-                      <VStack gap={1}>
+                      <VStack gap={1.5}>
                         <Heading level={3} maxLines={1}>
                           {release.title.title}
                         </Heading>
@@ -188,10 +214,33 @@ export function ReleaseSchedule({
                           <Text
                             as="span"
                             size="xsm"
+                            weight="medium"
+                            color="secondary"
+                            maxLines={1}
+                          >
+                            {meta}
+                          </Text>
+                        )}
+
+                        {synopsisPreview && (
+                          <Text
+                            as="p"
+                            size="xsm"
                             color="secondary"
                             maxLines={2}
                           >
-                            {meta}
+                            {synopsisPreview}
+                          </Text>
+                        )}
+
+                        {credits && (
+                          <Text
+                            as="span"
+                            size="xsm"
+                            color="disabled"
+                            maxLines={1}
+                          >
+                            {credits}
                           </Text>
                         )}
                       </VStack>

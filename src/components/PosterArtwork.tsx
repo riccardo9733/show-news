@@ -1,14 +1,31 @@
+import { useEffect, useState } from 'react'
 import { AspectRatio } from '@astryxdesign/core/AspectRatio'
 import { HStack } from '@astryxdesign/core/HStack'
-import { Icon } from '@astryxdesign/core/Icon'
 import { Overlay } from '@astryxdesign/core/Overlay'
-import { Section } from '@astryxdesign/core/Section'
-import { Text } from '@astryxdesign/core/Text'
 import { Token } from '@astryxdesign/core/Token'
-import { VStack } from '@astryxdesign/core/VStack'
-import { FilmIcon, TvIcon } from '@/components/MediaIcons'
 import { getPlatformTokenColor } from '@/lib/platformColors'
 import type { MediaType } from '@/types/releases'
+
+const FALLBACK_POSTERS = [
+  '/posters/midnight-signal.svg',
+  '/posters/winter-in-turin.svg',
+  '/posters/orbital-nine.svg',
+  '/posters/glass-orchestra.svg',
+  '/posters/starlight-express.svg',
+  '/posters/district-14.svg',
+  '/posters/echoes-of-pompeii.svg',
+  '/posters/solaris-harbor.svg',
+  '/posters/cafe-lumiere.svg',
+  '/posters/cartographers-debt.svg',
+] as const
+
+function pickFallbackPoster(title: string): string {
+  let hash = 0
+  for (let i = 0; i < title.length; i += 1) {
+    hash = (hash * 31 + title.charCodeAt(i)) >>> 0
+  }
+  return FALLBACK_POSTERS[hash % FALLBACK_POSTERS.length]
+}
 
 interface PosterArtworkProps {
   title: string
@@ -29,53 +46,34 @@ export function PosterArtwork({
   ratio = 2 / 3,
   showOverlay = true,
 }: PosterArtworkProps) {
+  const [hasImageError, setHasImageError] = useState(false)
+
+  useEffect(() => {
+    setHasImageError(false)
+  }, [posterUrl])
+
   const mediaLabel = mediaType === 'movie' ? 'Film' : 'Serie TV'
+  const resolvedSrc =
+    posterUrl && !hasImageError ? posterUrl : pickFallbackPoster(title)
 
   const mediaSurface = (
     <AspectRatio ratio={ratio} fit="cover">
-      {posterUrl ? (
-        <img
-          src={posterUrl}
-          alt={title}
-          loading="lazy"
-          style={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            display: 'block',
-          }}
-        />
-      ) : (
-        <Section
-          variant="muted"
-          width="100%"
-          height="100%"
-          padding={4}
-        >
-          <VStack
-            gap={2}
-            height="100%"
-            vAlign="center"
-            hAlign="center"
-          >
-            <Icon
-              icon={mediaType === 'movie' ? FilmIcon : TvIcon}
-              size="lg"
-              color="secondary"
-            />
-            <Text
-              as="span"
-              size="sm"
-              weight="semibold"
-              color="secondary"
-              justify="center"
-              maxLines={2}
-            >
-              {title}
-            </Text>
-          </VStack>
-        </Section>
-      )}
+      <img
+        src={resolvedSrc}
+        alt={title}
+        loading="lazy"
+        onError={() => {
+          if (!hasImageError) {
+            setHasImageError(true)
+          }
+        }}
+        style={{
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          display: 'block',
+        }}
+      />
     </AspectRatio>
   )
 

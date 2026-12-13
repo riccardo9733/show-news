@@ -12,13 +12,30 @@ export interface Platform {
   color: string
 }
 
+export interface CastMember {
+  name: string
+  character: string | null
+  profileUrl: string | null
+}
+
 export interface TitleInfo {
   id: number
   title: string
+  originalTitle: string | null
+  tagline: string | null
   mediaType: MediaType
   synopsis: string
+  extendedSynopsis: string
   posterUrl: string | null
+  backdropUrl: string | null
   genres: string[]
+  cast: CastMember[]
+  director: string | null
+  runtimeMinutes: number | null
+  releaseYear: number | null
+  voteAverage: number | null
+  trailerUrl: string | null
+  tmdbId: number | null
 }
 
 export interface ReleaseItem {
@@ -42,4 +59,11 @@ export interface ReleasesResponse {
   endDate: string
   region: string
   releases: ReleaseItem[]
+}
+
+export interface SyncTmdbResponse {
+  week: string
+  region: string
+  syncedTitles: number
+  syncedReleases: number
 }

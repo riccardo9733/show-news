@@ -71,11 +71,11 @@ export function formatWeekRangeLabel(startDate: string, endDate: string): string
   const start = new Date(`${startDate}T00:00:00Z`)
   const end = new Date(`${endDate}T00:00:00Z`)
 
-  const startMonth = start.toLocaleDateString('en-US', {
+  const startMonth = start.toLocaleDateString('it-IT', {
     month: 'short',
     timeZone: 'UTC',
   })
-  const endMonth = end.toLocaleDateString('en-US', {
+  const endMonth = end.toLocaleDateString('it-IT', {
     month: 'short',
     timeZone: 'UTC',
   })
@@ -95,10 +95,11 @@ export function formatWeekRangeLabel(startDate: string, endDate: string): string
 
 export function formatDayHeader(dateStr: string): string {
   const date = new Date(`${dateStr}T00:00:00Z`)
-  return date.toLocaleDateString('en-US', {
+  const formatted = date.toLocaleDateString('it-IT', {
     weekday: 'long',
     month: 'short',
     day: 'numeric',
     timeZone: 'UTC',
   })
+  return formatted.charAt(0).toUpperCase() + formatted.slice(1)
 }

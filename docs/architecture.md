@@ -44,11 +44,11 @@ show-news/
 └── wrangler.toml           # Cloudflare Pages + D1 binding config
 ```
 
-## 5. Core Domain Model (Initial)
+## 5. Core Domain Model
 - **`platforms`**: `id`, `slug` (`netflix`, `prime`, `disney`, `appletv`, `paramount`, `cinema`), `name`, `type` (`streaming` | `cinema`), `color`
-- **`titles`**: `id`, `title`, `media_type` (`movie` | `series`), `synopsis`, `poster_url`, `genres`, `created_at`
+- **`titles`**: `id`, `tmdb_id`, `title`, `original_title`, `tagline`, `media_type` (`movie` | `series`), `synopsis`, `extended_synopsis`, `poster_url`, `backdrop_url`, `genres` (JSON), `cast_members` (JSON), `director`, `runtime_minutes`, `release_year`, `vote_average`, `trailer_url`, `created_at`
 - **`releases`**: `id`, `title_id`, `platform_id`, `release_date` (`YYYY-MM-DD`), `season_number` (nullable), `episode_info` (nullable), `region` (default `IT`), `notes`
 
-## 6. Open Questions / Future Decisions
-- Data ingestion source for weekly releases (manual admin/seed script vs TMDB/external API sync).
-- Region selector (default `IT` vs multi-region).
+## 6. Data Ingestion
+- **`POST /api/sync-tmdb?week=YYYY-Www`**: Fetches Italian cinema (`region=IT`, `with_release_type=2|3`) and Italian streaming (`watch_region=IT`) releases + `it-IT` credits/videos from TMDB and upserts into D1. Requires `TMDB_ACCESS_TOKEN` or `TMDB_API_KEY`.
+- **Region selector**: Default `IT` (multi-region support planned).
